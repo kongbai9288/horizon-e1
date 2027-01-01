@@ -1,81 +1,86 @@
-# Horizon Modding Roadmap
+Horizon 模组开发路线图
 
-Horizon is building a first-class, Rust-native modding ecosystem for Minecraft: Java Edition 26.4.1 — one API (`horizon-mod-api`), one package format (`.hmod`), and two execution targets (full-speed native crates and sandboxed WebAssembly modules) from the same source code.
+Horizon 正在为 Minecraft: Java Edition 26.4.1 构建一流的 Rust 原生模组生态系统——一个 API（horizon-mod-api）、一种包格式（.hmod）、两个执行目标（全速原生 crate 和沙箱化 WebAssembly 模块），全部来自同一份源代码。
 
-This roadmap explains what mod authors can ship today, what is being built next to unlock flagship mod archetypes, and what comes later as the ecosystem matures. For the architectural rules behind every API decision, see [Where the mod API is going](direction.md). For hands-on documentation of what works on `main` right now, see the [Modding Book](../../modding/src/introduction.md).
-
----
-
-## Now — Usable Today
-
-Horizon already supports end-to-end modding across content, gameplay, world generation, rendering, UI, and server plugins:
-
-- **Three mod kinds in one `.hmod` package:**
-  - **Content mods** (`assets/` + `data/`): custom blocks, items, recipes, loot tables, tags, models, textures, and world generation with zero code.
-  - **Native mods** (Rust): compiled against the exact game build for full speed and full access, including mixins when a mod needs a supported source edit.
-  - **WebAssembly mods** (`mod.wasm`): compiled from the same `horizon-mod-api` Rust source and run in the game's sandbox with time and memory limits — no compiler needed on the player's machine.
-- **Core gameplay & inter-mod architecture:**
-  - **Parts** (`BlockPart`, `BlockEntityPart`, `ItemPart`, `EntityPart`, `MenuPart`, plus library-defined Part kinds) attached by registry key or tag.
-  - **Capabilities & transactional transfer** (`ITEMS`, `FLUIDS`, `ENERGY`) backed by a single game-owned transaction journal.
-  - **Attachments** for persistent, synced data on worlds, chunks, block entities, and entities.
-  - **ModHooks & Server Services** for typed cross-mod events, shared server services, and server-side code registries.
-  - **Data-pack registries & data maps** (`declare_datapack_registry`, `data_map_types`) with server world-load and reload lifecycle support.
-  - **Configs & settings** (`Client`, `Common`, `Server`) with automatic per-world loading and UI integration.
-- **World generation & dimensions:** custom dimensions, chunk generators, biome sources, density function types, biome regions, code-declared and data-file biome modifiers, feature/placement types, structure types, and ticket controllers.
-- **Client rendering & UI:** custom screens and widgets, HUD layers, F3 debug entries, world-space debug renderers, entity renderers and layers, block-entity and special item model renderers, particle providers, and custom tint/colour resolvers.
-- **Discovery & installation:** built-in launcher Mod Browser searching Horizon's registry ([horizon-mods](https://github.com/horizon-rust/horizon-mods)) and Modrinth with SHA-512 verification, plus the official starter repository ([horizon-mod-template](https://github.com/horizon-rust/horizon-mod-template)).
-
-### Being polished right now
-
-- **Prebuilt `cargo-horizon-mod` binaries:** faster first-time mod setup without compiling the CLI tool from source.
-- **Launcher mod management ergonomics:** dependency version ranges, compatible build switching when a mod targets an older Nightly, and clean Vanilla ↔ Modded profile separation.
-- **Leak-free reloads:** tightening resource, data, and live mod reload lifecycles so long sessions and rapid iteration stay clean.
+本路线图阐述了模组作者今天可以发布什么、接下来正在构建什么以解锁旗舰级模组原型，以及生态系统成熟后后续会推出什么。关于每个 API 决策背后的架构规则，请参阅模组 API 的发展方向。关于 main 分支上当前可用功能的实操文档，请参阅模组开发手册。
 
 ---
 
-## Next — Unlocking Flagship Mod Archetypes
+现在 — 今天即可使用
 
-The next wave of mod API and engine work is organized around the concrete capabilities needed by major mod genres:
+Horizon 已经支持端到端的模组开发，涵盖内容、玩法、世界生成、渲染、UI 和服务器插件：
 
-### Developer Experience & Iteration
-- **Live native mixin hot-reload:** rebuild and reload native mods (including mixin-bearing mods) in a running game without full restarts.
-- **Sharper diagnostics:** clearer load-time refusal messages, capability/part conflict reports, and hook tracing.
-- **Flagship reference mods:** maintained, real-world mods demonstrating idioms across tech, worldgen, rendering, and server administration.
+· 一个 .hmod 包中的三种模组类型：
+  · 内容模组（assets/ + data/）：自定义方块、物品、配方、战利品表、标签、模型、纹理，以及零代码的世界生成。
+  · 原生模组（Rust）：针对精确的游戏构建版本编译，实现全速运行和完全访问权限，包括在模组需要受支持的源码编辑时使用 mixin。
+  · WebAssembly 模组（mod.wasm）：从同一份 horizon-mod-api Rust 源代码编译，在游戏沙箱中运行，带有时间和内存限制——玩家机器上无需编译器。
+· 核心玩法与模组间架构：
+  · Part（BlockPart、BlockEntityPart、ItemPart、EntityPart、MenuPart，以及库定义的 Part 类型）通过注册表键或标签附加。
+  · Capability 与事务性传输（ITEMS、FLUIDS、ENERGY）由游戏拥有的单一事务日志支撑。
+  · Attachment 用于世界、区块、方块实体和实体上的持久化同步数据。
+  · ModHook 与服务器服务用于类型化跨模组事件、共享服务器服务和服务器端代码注册表。
+  · 数据包注册表与数据映射（declare_datapack_registry、data_map_types）支持服务器世界加载和重载生命周期。
+  · 配置与设置（Client、Common、Server）自动按世界加载并集成 UI。
+· 世界生成与维度： 自定义维度、区块生成器、生物群系源、密度函数类型、生物群系区域、代码声明和数据文件生物群系修改器、特征/放置类型、结构类型和票据控制器。
+· 客户端渲染与 UI： 自定义屏幕和控件、HUD 层、F3 调试条目、世界空间调试渲染器、实体渲染器和层、方块实体和特殊物品模型渲染器、粒子提供器，以及自定义着色/颜色解析器。
+· 发现与安装： 内置启动器模组浏览器，搜索 Horizon 的注册表（horizon-mods）和 Modrinth，支持 SHA-512 验证，以及官方入门仓库（horizon-mod-template）。
 
-### Client Prediction & Snappy Gameplay
-- **Predicted interactions:** client-side prediction for block, block-entity, and held-item interactions as well as continuous item-use ticks, eliminating rubber-banding on custom tools and machines.
-- **Hand-action persistence across screens:** preserving active hand/use state cleanly across menu and screen transitions.
+当前正在打磨的内容
 
-### Worldgen, Structures & Content Completeness
-- **Jigsaw assembly in registered structure types:** first-class jigsaw pool assembly hooks for mod-registered structures.
-- **Custom raiders & projectile templates:** raid participant registration and data-driven arrow/projectile content templates.
-
-### Physics, Contraptions & "Create-class" Mods
-- **Compound oriented entity colliders & rotational sweep CCD:** accurate collision and continuous collision detection for rotating and moving multi-block contraptions ([moving structures design](moving-structures.md)).
-- **Open-level rendering in native world views:** rendering live sub-worlds and contraption scenes through the native world-view pipeline.
-- **Per-type entity draw distance & culling:** letting large or decorative entities opt into custom render distances and frustum bounds.
-- **Custom lead and leash distances:** configurable leash tension, snap distance, and physics for custom entities and contraptions.
-
-### Multiplayer, Servers & Region/Minigame Mods
-- **Pre-join server configuration tasks:** custom client-server configuration tasks during the login/configuration phase before a player enters the world.
-- **Region protection hooks:** cohesive pre-action veto hooks for claims, plots, and minigame arenas.
-- **`session_join` identity proof:** verifiable session-join hooks for custom server authentication and proxy integrations.
-- **Paper-parity ergonomics:** closing remaining gaps in the [Paper/Bukkit porting ledger](../../paper-ledger.md) so server operators can migrate plugins cleanly.
+· 预构建的 cargo-horizon-mod 二进制文件： 无需从源码编译 CLI 工具，加快首次模组设置。
+· 启动器模组管理的人机工程学： 依赖版本范围、当模组面向较旧 Nightly 时的兼容构建切换，以及干净的 Vanilla ↔ Modded 配置分离。
+· 无泄漏重载： 收紧资源、数据和实时模组重载生命周期，使长时间会话和快速迭代保持干净。
 
 ---
 
-## Later — Ecosystem & Modpacks
+下一步 — 解锁旗舰模组原型
 
-- **SDK SemVer & stability guarantees:** formalizing versioned SDK releases and long-lived stability windows on top of the [API stability policy](../../api/stability.md) and [published-surface rules](direction.md#what-is-published-stays).
-- **Full modpack lockfiles & conflict explanations:** reproducible modpack manifests with exact hashes, cross-mod version solving, and human-readable conflict diagnostics in the launcher.
-- **Optional Java Mod Bridge (beta):** running unmodified Java mods will only ever be a separate, opt-in download — never installed or enabled by default. Promotion out of beta requires MSPT and RAM benchmarks against the Java client running the same mods ([horizon-rust/horizon#13914](https://github.com/horizon-rust/horizon/issues/13914)).
+下一波模组 API 和引擎工作围绕主要模组类型所需的具体能力组织：
+
+开发者体验与迭代
+
+· 实时原生 mixin 热重载： 在运行中的游戏里重建并重载原生模组（包括含 mixin 的模组），无需完全重启。
+· 更精准的诊断： 更清晰的加载时拒绝消息、capability/part 冲突报告和 hook 追踪。
+· 旗舰参考模组： 持续维护的真实模组，展示科技、世界生成、渲染和服务器管理方面的惯用法。
+
+客户端预测与流畅玩法
+
+· 预测交互： 方块、方块实体和手持物品交互的客户端预测，以及持续物品使用 tick，消除自定义工具和机器上的橡皮筋效应。
+· 跨屏幕的手部动作持久化： 在菜单和屏幕切换之间干净地保持活跃的手部/使用状态。
+
+世界生成、结构与内容完整性
+
+· 注册结构类型中的拼图式组装： 为模组注册的结构提供一流的拼图池组装 hook。
+· 自定义掠夺者与弹射物模板： 袭击参与者注册和数据驱动的箭矢/弹射物内容模板。
+
+物理、装置与“Create 级”模组
+
+· 复合定向实体碰撞体与旋转扫掠 CCD： 为旋转和移动的多方块装置提供精确碰撞和连续碰撞检测（移动结构设计）。
+· 原生世界视图中的开放层级渲染： 通过原生世界视图管线渲染实时子世界和装置场景。
+· 按类型的实体绘制距离与剔除： 允许大型或装饰性实体选择自定义渲染距离和视锥边界。
+· 自定义拴绳与牵引距离： 为自定义实体和装置提供可配置的拴绳张力、断裂距离和物理效果。
+
+多人、服务器与区域/小游戏模组
+
+· 加入前服务器配置任务： 在玩家进入世界之前的登录/配置阶段执行自定义客户端-服务器配置任务。
+· 区域保护 hook： 为领地、地块和小游戏竞技场提供连贯的行动前否决 hook。
+· session_join 身份证明： 可验证的会话加入 hook，用于自定义服务器认证和代理集成。
+· Paper 对等人机工程学： 弥合 Paper/Bukkit 移植账本中的剩余差距，使服务器管理员能够干净地迁移插件。
 
 ---
 
-## How Priorities Are Chosen
+后续 — 生态系统与整合包
 
-Horizon's mod API grows from real mods, not speculative checklists:
+· SDK SemVer 与稳定性保证： 在 API 稳定性策略和已发布表面规则之上，正式化版本化 SDK 发布和长期稳定性窗口。
+· 完整整合包锁文件与冲突解释： 可复现的整合包清单，包含精确哈希、跨模组版本求解，以及启动器中人类可读的冲突诊断。
+· 可选 Java 模组桥接（beta）： 运行未经修改的 Java 模组将始终是单独的、需主动选择的下载——永远不会默认安装或启用。要脱离 beta 阶段，需要与运行相同模组的 Java 客户端进行 MSPT 和 RAM 基准测试对比（horizon-rust/horizon#13914）。
 
-1. **Driven by real target mods and community PRs:** new hooks, handles, and subsystems are prioritized when a concrete mod (or a contributor porting one) needs them and cannot build them cleanly on the existing surface.
-2. **One API, one shape:** every addition follows [Where the mod API is going](direction.md) — NeoForge 26.3+ naming and contracts where a counterpart exists, side-typed `Host` traits, handle-based methods, and plain-data types that work identically on native and WebAssembly targets.
-3. **Requesting a hook:** open a GitHub issue titled `mod API: ...` describing the hook or call you need and the mod behaviour it enables, or discuss it in `#modding` on [Discord](https://discord.gg/playhorizon).
+---
+
+优先级如何选择
+
+Horizon 的模组 API 从真实模组中成长，而非投机性的清单：
+
+1. 由真实目标模组和社区 PR 驱动： 当具体模组（或移植模组的贡献者）需要新 hook、句柄和子系统，且无法在现有表面上干净地构建时，才会优先处理。
+2. 一个 API，一种形态： 每个新增内容都遵循模组 API 的发展方向——在存在对应物时采用 NeoForge 26.3+ 命名和契约、侧类型化的 Host trait、基于句柄的方法，以及在原生和 WebAssembly 目标上行为一致的纯数据类型。
+3. 请求 hook： 打开一个标题为 mod API: ... 的 GitHub issue，描述你需要的 hook 或调用及其启用的模组行为，或在 Discord 的 #modding 频道讨论。
