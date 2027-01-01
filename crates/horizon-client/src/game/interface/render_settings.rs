@@ -388,15 +388,19 @@ impl Game<'_> {
     /// renderer rebuild would overwrite choices the player already made. The
     /// pending flag is consumed here every time, override or not.
     pub(super) fn apply_first_launch_preset(&mut self) {
-        if !crate::game::take_first_launch() || self.options.distance_override.is_some() {
+        let first = crate::game::take_first_launch();
+        if self.options.distance_override.is_some() {
             return;
         }
         if let Some(r) = self.renderer.as_ref() {
-            horizon_client::graphics::apply_first_launch_tier(
-                r.hardware_tier(),
-                &mut self.settings,
-            );
-            self.settings.save(&Self::options_path());
+            let tier = r.hardware_tier();
+            // E1 fork: the ultra-low tier (legacy GL / <= 4 GiB RAM) is re-applied on every
+            // start, so an options.txt from an earlier run cannot leave this machine on a
+            // preset it cannot run. Other tiers keep first-launch-only behaviour.
+            if first || tier == horizon_client::graphics::HardwareTier::UltraLowLegacyGl {
+                horizon_client::graphics::apply_first_launch_tier(tier, &mut self.settings);
+                self.settings.save(&Self::options_path());
+            }
         }
     }
 

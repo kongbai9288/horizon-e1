@@ -5,7 +5,7 @@
 //! choice: the display preferences (`graphics_ui`'s `touched`), the anti-aliasing and the resolution, Far Detail and Leaf
 //! Culling, which follow the machine and the look the player picked, and Translucent
 //! Batching, on unless the player turned it off.
-use super::{EntityCullingMode, ParticleCullingMode, Preset};
+use super::{EntityCullingMode, ParallelTickMode, ParticleCullingMode, Preset};
 use crate::settings::Settings;
 
 /// What differs between the presets. Every one of them also turns on entity and particle
@@ -202,9 +202,15 @@ pub fn apply_first_launch_tier(tier: HardwareTier, s: &mut Settings) {
     match tier {
         HardwareTier::UltraLowLegacyGl => {
             apply_preset(Preset::FullPerformance, s);
-            s.horizon.resolution_scale = 75;
-            s.render_distance = 6;
+            // E1 fork: playable defaults for a 2012 AMD E1 / Radeon HD 7310, 1 GB free RAM,
+            // legacy OpenGL path. See docs: measured ~15-38 fps at RD2.
+            s.horizon.resolution_scale = 50;
+            s.render_distance = 2;
             s.simulation_distance = 5;
+            s.horizon.battery = true;
+            s.horizon.parallel_tick = ParallelTickMode::Off;
+            s.max_fps = 30;
+            s.language = "zh_cn".into();
         }
         HardwareTier::Low => {
             apply_preset(Preset::Performance, s);
@@ -250,9 +256,10 @@ mod tier_tests {
 
         let mut s = Settings::default();
         apply_first_launch_tier(tier, &mut s);
-        assert_eq!(s.render_distance, 6);
+        assert_eq!(s.render_distance, 2);
         assert_eq!(s.simulation_distance, 5);
-        assert_eq!(s.horizon.resolution_scale, 75);
+        assert_eq!(s.horizon.resolution_scale, 50);
+        assert!(s.horizon.battery);
     }
 
     #[test]
