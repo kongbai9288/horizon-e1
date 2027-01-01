@@ -1,117 +1,37 @@
-# Horizon documentation
+# Horizon 文档
+要游玩，请使用[启动器](../launcher/README.md)；项目网站是[playhorizon.dev](https://playhorizon.dev)。这些页面面向开发者、模组制作者和服务器运营者。如需报告错误、提出修改建议或选择任务，请参阅[贡献指南](../CONTRIBUTING.md)。
+## 从这里开始与工作流程
+- [AGENTS.md](../AGENTS.md) 和[架构](architecture.md)：crate 布局、`Game` 组织方式，以及各区域由哪个测试框架检查。
+- [从源码构建](native-client.md#run-from-a-checkout)：使用你自己的 Minecraft 26.4.1 副本准备资源，并通过 `cargo run` 运行。
+- [无需 Java 的准备](prepare-without-java.md)：`horizon-prepare pack-facts` 会一次性写入计算好的表格，而 `assemble` 会在没有 JDK 的机器上，将它们与你的客户端 jar 和资源文件合并。
+- [Horizon 的构建方式](how-horizon-is-built.md)：谁负责编写 Horizon、变更如何接受检查，以及它为何可以安全运行。
+- [层级](layers.md)：引擎、平台以及 Horizon 的依赖边界，Horizon crate 如何接入，以及 CI 如何强制执行这些边界。
+- [Forking](forking.md）：`horizon-extras` 功能（外观、好友、Horizon 设置）、不构建该功能，以及针对分叉版本的 Microsoft 登录规则。
+- [发布流程](release-flow.md)：拉取请求检查、合并以及自动夜间版发布。
+- [版本管理](versioning.md)：从 0.2 开始的发布编号（`v0.2.x`、`launcher@0.2.x`、夜间版标签）以及从 0.2 之前版本的安装进行升级。
+- [运维](operations.md)：在没有代理运行时手动运行 Horizon——合并、发布、离线运行器、模组注册表、Kira、官方服务器以及安全。
+- [安全](security.md)：保护代码、CI 和自动发布免受不可信输入的影响。
+- [范围限定源码审查](security-reviews.md)：`docs/security-reviews/` 中的 JSON 记录，用于记录审查者在特定提交和文件哈希处检查了哪些内容。
+- [构建时间](build-times.md)：`tools/build_times.py`，用于测量冷启动和增量 crate 构建以及关键路径。
+- [调优发布构建](tuned-build.md)：`tools/tuned_build.py` 配置文件引导优化（PGO）构建及其权衡。
+- [已知问题](known-issues.md)：按发布跟踪的玩家端问题，并在 PR 修复后移除。
+## 游玩与客户端
 
-To play, use [the launcher](../launcher/README.md); the project site is [playhorizon.dev](https://playhorizon.dev). These pages are for developers, modders, and server operators. See [Contributing](../CONTRIBUTING.md) to report bugs, suggest changes, or pick a task.
-
-## Start Here & Workflow
-
-- [AGENTS.md](../AGENTS.md) and [Architecture](architecture.md): crate layout, `Game` organisation, and which harness checks each area.
-- [Build from source](native-client.md#run-from-a-checkout): prepare resources from your own copy of Minecraft 26.4.1 and run with `cargo run`.
-- [Preparing without Java](prepare-without-java.md): `horizon-prepare pack-facts` writes computed tables once and `assemble` combines them with your own client jar and assets on a machine with no JDK.
-- [How Horizon is built](how-horizon-is-built.md): who writes Horizon, how changes are checked, and why it is safe to run.
-- [Layers](layers.md): the engine, platform, and Horizon dependency boundary, how Horizon crates plug in, and how CI enforces it.
-- [Forking](forking.md): the `horizon-extras` feature (cosmetics, Friends, Horizon settings), building without it, and Microsoft sign-in rules for forks.
-- [Release flow](release-flow.md): pull request checks, merging, and automatic Nightly releases.
-- [Versioning](versioning.md): release numbering from 0.2 (`v0.2.x`, `launcher@0.2.x`, Nightly tags) and upgrades from pre-0.2 installs.
-- [Operations](operations.md): running Horizon by hand when no agent is running — merging, releases, offline runners, the mods registry, Kira, the official server, and security.
-- [Security](security.md): protecting code, CI, and automatic releases against untrusted input.
-- [Scoped source reviews](security-reviews.md): JSON records in `docs/security-reviews/` capturing what a reviewer inspected at a specific commit and file hash.
-- [Build times](build-times.md): `tools/build_times.py` for measuring cold and incremental crate builds and critical paths.
-- [Tuned release build](tuned-build.md): `tools/tuned_build.py` profile-guided optimisation (PGO) builds and trade-offs.
-- [Known issues](known-issues.md): player-facing issues tracked per release and removed as PRs fix them.
-
-## Playing & Client
-
-- [Native client](native-client.md): options, controls, musl Linux installation, dedicated server usage, `horizon-ctl` scripting, packaging, and architecture.
-- [Graphics](graphics.md): the graphics settings screen (pages, search, descriptions) and graphics benchmark notes.
-- [HDR and render passes](hdr-passes.md): colour and pass requirements so upscaling, AA, frame generation, post effects, and captures preserve HDR.
-- [Controllers](controllers.md): PlayStation, Xbox, Nintendo Switch Pro, and Steam Deck controls, analog movement, and the input layer.
-- [Extras](extras.md): optional built-in features (dynamic lights, auto-reconnect) and features moved to official mods.
-- [PvP & HUD](pvp.md): optional client settings for PvP players (custom crosshair, block outline, hit colour, HUD widgets) and fair-play boundaries.
-- [Cosmetics](cosmetics.md): optional Horizon-only cosmetics, emotes, and badges — rules, service protocol, and settings.
-- [Play with Friends](play-with-friends.md): invite codes, encrypted tunnels, and the relay for sharing a local world without port forwarding.
-- [Narrator](narrator.md): vanilla text-to-speech (`Ctrl+B`), platform voices, `horizon-ctl narration`, and remaining differences from vanilla.
-- [Resource packs](resource-packs.md): what a 26.4.1 resource pack can change, whether Horizon honours it, and verification.
-- [Realms availability](realms-availability.md): vanilla's Realms check, its five results, caching, and testing consumers.
-- [Translations](translations.md): language coverage across ~85 languages and human review of machine-written strings.
-
-**Menus:** every screen follows vanilla (title, world list, create world, multiplayer, options, pause), except Horizon's graphics settings, drawn in the design system's Blocks palette. Horizon's own settings hang off vanilla's Options: **Video Settings...** opens graphics settings and shader packs, **Controls → Controller Settings...** opens controller settings, and **Mods...** and **Horizon Settings...** take the last two slots of the Options grid. The title screen and pause menu Friends buttons open Join a Friend and Play with Friends ([play-with-friends.md](play-with-friends.md)).
-
-## Modding & APIs
-
-- **[Modding Roadmap](design/mod-api/roadmap.md)**: what mod authors can ship today, what is next to unlock flagship mod archetypes, and what comes later.
-- **[Horizon Mods Hub](mods.md)**: overview of content, native Rust, and WebAssembly `.hmod` packages, official template, registry, and Java bridge policy.
-- **[The Modding Book](modding/src/introduction.md)**: hands-on manual for building, testing, and publishing Horizon mods.
-- **[Where the mod API is going](design/mod-api/direction.md)**: architectural principles for hooks, side-typed hosts, Parts, capabilities, and published API stability.
-- [Horizon APIs](api/README.md): every external surface (mods, shaders, agent control, servers, launcher, launch, content, data formats), generated references, changelogs, and the [stability and versioning policy](api/stability.md).
-- [Native mods](modding/src/how-to/native-mods.md) & [SDK contract notes](native-mods.md): how the launcher builds native mods, prebuilt SDK layout, and runtime contracts.
-- [Hook counterparts](https://github.com/horizon-rust/horizon/tree/main/crates/horizon-mod-vocab/src/hooks): NeoForge and Fabric catalog conventions in `horizon-mod-vocab`.
-- [Writing the modding book](modding-book.md): Diátaxis structure, preprocessors, prose rules, and wasm fixture checks for contributors to `docs/modding/`.
-- [Shader packs](shaders.md): Horizon's WGSL shader packs — how to author and validate one with `horizon-shader`.
-- [Upgrading a 26.2 data pack](datapack-upgrade.md): `horizon-port-pack upgrade-datapack` and how rewrites are verified against vanilla.
-- [Modpacks](modpacks.md): porting whole packs (ATM10 and smaller) — import, inventory, carry-over, and verification.
-- [Agent control](agent-control.md) & [horizon-ctl commands](horizon-ctl-commands.md): driving the launcher and game over the control socket, CLI, and MCP.
-
-## Dedicated Server
-
-- [Host a server](hosting.md): install `horizon-server`, prepare game files, `server.toml`, commands, server mods, web panel, backups, services, and Docker.
-- [For server owners](owners.md): every `server.properties` key mapped to its `server.toml` field.
-- [Proxmox VE](proxmox.md): unprivileged LXC setup, importing game files, persistent storage, and backups.
-- [A server's levels](server-levels.md): how the dedicated server and single-player server thread tick, save, and travel between dimensions.
-- [The anticheat](anticheat.md): built-in server checks (`combat`, `ground`, `timer`, `prediction`), `[anticheat]` settings, violation levels, and writing checks.
-- [Mutes and temporary bans](mutes.md): server mods for moderation, legacy data migration, and `chat_guard` filtering.
-- [The anti-dupe ledger](antidupe.md): opt-in item identity tracking (`[antidupe]`), `/antidupe`, files, checkpoints, and downgrades.
-- [Velocity forwarding](velocity-forwarding.md): player-information exchange behind a Velocity proxy.
-- [Pregeneration](pregeneration.md): `/pregen` for generating, lighting, and saving chunks ahead of players.
-- [Natural spawning on the parallel tick](parallel-natural-spawning.md): how `HORIZON_PARALLEL_TICK` proposes chunk spawns in parallel and commits serially.
-- [Parallel mob tick](mob-islands.md): reach and acceptance requirements for the opt-in `upstream-parallel-mobs` mob-island loop.
-- [Survival multiplayer](smp.md): the official server's `smp` native mod (economy, market, auction house, trades, spawn, homes, warps, claims).
-- [Hosting a server: design](server.md): `horizon-server` architecture, CLI, web panel, backups, Docker, and bot benchmarks.
-- [Browser status experiment](browser-status.md): checking a local server's protocol, ping, and player counts over WSS.
-
-## Parity & Worldgen
-
-- [Parity workflow](parity-workflow.md): `tools/parity.py`, the parity gate, multi-machine runs, and merging ([reading vanilla](parity-workflow.md#reading-vanilla)).
-- [Port ledger](port-ledger.md): `tools/port_ledger.py`, mapping vanilla methods to Rust ports in both directions.
-- [Shared state dump](shared-state-dump.md): per-tick JSONL state digests from vanilla and Horizon, diffs, and scripted sessions.
-- [RNG tape](rng-tape.md): recording vanilla random draws per source per tick and replaying them into Horizon.
-- [Paper event parity](paper-parity.md) & [Paper/Bukkit porting ledger](paper-ledger.md): trace comparisons against Paper and mapping Paper/Bukkit services to Horizon native-mod routes.
-- [CI runners](ci-runners.md): GitHub vs self-hosted runners, `SELF_HOSTED_CI`, and fork PR execution rules.
-- Area notes: [section meshing](parity/meshing.md), [redstone tick-by-tick diff](parity/redstone-diff.md), [seed comparison](parity/world-compare.md).
-- [Version ports](version-ports.md): detecting, diffing, and porting new Minecraft releases.
-- [World generation](world-generation.md): the pipeline from noise to features and per-stage parity harnesses.
-- [World height](world-height.md): dimension-type level shapes and taller data-pack worlds.
-- [World data](world-data.md): chunk storage, palettes, and region files.
-
-## Performance & Benchmarks
-
-- [Benchmark](benchmark.md): Horizon vs vanilla 26.4.1 on the same machine, world, path, and settings (recorded performance-mod comparison is on 26.3).
-- [Benchmark report format](benchmark-report.md): versioned JSON written by game, launcher, and `tools/perf_bench.py`.
-- [Server benchmarks](performance/server-benchmarks.md): Horizon's server vs vanilla 26.3, Paper, Fabric + Lithium, and Pumpkin at 0–100 players.
-- [Region CPU baseline](performance/region-baseline/README.md): comparing regions off vs on for 0–200 bots, with worker profiles and rerun guidance.
-- [Hot-path performance trends](hot-path-trends.md): instruction and allocation counts across tick, commands, chunk saving, and mod dispatch.
-- [Memory](memory.md): `horizon-ctl memory`, the `alloc-census` heap census, resident memory tracking, and heap profilers.
-- [Performance platform (Spec P)](perf-platform.md): `.hzperf` capture format, `horizon-perf` dev tool, and web viewer design.
-- [JFR analysis for Java comparisons](profiling.md): profiling vanilla Java runs with Java Flight Recorder.
-- [Opt-in data collection](telemetry.md): consent switches (all off by default) and what stays local.
-
-## Launcher & Platforms
-
-- [Launcher](../launcher/README.md): installing, updating, and starting builds, plus its CLI and MCP server.
-- [Launcher commands](launcher-commands.md): `horizon-launcher` subcommands, CLI flags, and `horizon-launcher mcp` tools.
-- [Moving launcher data](launcher-data-location.md): relocating launcher data, worlds, and build caches to another drive.
-- [The launcher's mod browser](mod-browser.md): searching Modrinth and the Horizon registry with compatibility and checksum checks.
-- [Launcher resource preparation](launcher-preparation.md): compiling Java exporter classes into release bundles and verifying assets against `research-lock.json`.
-- [Microsoft account sign-in](microsoft-account.md): OAuth device-code sign-in, online-mode servers, and the ownership gate.
-- [Nix and NixOS](nix.md): flake packages (server, engine, prepare, client, launcher) and the `services.horizon-server` NixOS module.
-- [Windows allocators](windows-allocators.md): mimalloc defaults, optional `windows-segment-heap`, and manifest validation.
-- [Windows ARM64](windows-arm64.md): building, cross-compiling, and packaging native `aarch64-pc-windows-msvc` binaries.
-
-## Architecture & Design
-
-- [Design system](design-system.md): shared tokens and UI rules for the launcher, website, and Horizon-only game overlays.
-- [HUD kit](ui-kit.md): shared overlay primitives (`Room` and `Plate`) for Horizon's own HUD notices.
-- [Linear light for HDR and shader packs](design/hdr-linear-light.md): proposed shader API 0.2 colour contract and frame format for HDR output.
-- [The shader API 0.2 frame](design/shader-api-frame.md): proposed stage layout, post chain, tone curve, AA, and room for LabPBR and ray tracing.
-- [Live mod reloading](design/mod-hotload.md): loading, enabling, and updating mods from inside the game without a restart.
-- [Wasm group faults](design/wasm-group-faults.md): how a wasm dependency group handles traps and interruption budgets.
-- [Mod registry v2](design/registry-v2.md): project kinds, metadata, installation locations, and registry rollout.
+- [原生客户端](native-client.md)：选项、控件、musl Linux 安装、专用服务器使用、`horizon-ctl` 脚本编写、打包和架构。
+- [图形](graphics.md)：图形设置界面（页面、搜索、说明）和图形基准测试说明。
+- [HDR 与渲染通道](hdr-passes.md)：色彩和通道要求，以便放大、抗锯齿、帧生成、后处理效果和截图能够保留 HDR。
+- [控制器](controllers.md)：PlayStation、Xbox、Nintendo Switch Pro 和 Steam Deck 的操控、模拟移动以及输入层。
+- [附加功能](extras.md)：可选的内置功能（动态光源、自动重连）以及已移至官方模组的功能。
+- [PvP 与 HUD](pvp.md)：面向 PvP 玩家的可选客户端设置（自定义准星、方块轮廓、命中颜色、HUD 组件）以及公平竞技边界。
+- [外观](cosmetics.md)：仅限 Horizon 的可选外观、表情和徽章——规则、服务协议和设置。
+- [与好友游玩](play-with-friends.md)：邀请码、加密隧道以及无需端口转发即可共享本地世界的中继服务。
+- [旁白](narrator.md）：原版文本转语音（`Ctrl+B`）、平台语音、`horizon-ctl` 旁白，以及与原版的其余差异。
+- [资源包](resource-packs.md)：26.4.1 资源包可以更改哪些内容、Horizon 是否会遵循这些更改，以及验证方法。
+- [Realms 可用性](realms-availability.md)：原版的 Realms 检查、其五种结果、缓存，以及测试消费者。
+- [翻译](translations.md)：覆盖约 85 种语言，并对机器生成的字符串进行人工审核。
+**菜单：** 每个界面都遵循原版（标题、世界列表、创建世界、多人游戏、选项、暂停），但 Horizon 的图形设置除外，它使用设计系统的 Blocks 调色板绘制。Horizon 自己的设置依附于原版的“选项”：打开“**视频设置...**”可进入图形设置和着色器包，打开“**控制 → 控制器设置...**”可进入控制器设置，而“**模组...**”和“**Horizon 设置...**”则占据“选项”网格的最后两个位置。标题界面和暂停菜单中的“好友”按钮会打开“加入好友”和“与好友一起玩”（[play-with-friends.md](play-with-friends.md)）。
+## 模组开发与 API
+- **[模组开发路线图](design/mod-api/roadmap.md)**：当前 mod 作者可以发布的内容、下一步将解锁哪些旗舰 mod 原型，以及后续会推出什么。
+- **[Horizon Mods Hub](mods.md)**：内容、原生 Rust 和 WebAssembly `.hmod` 包、官方模板、注册表以及 Java 桥接策略的概述。
+- **[The Modding Book](modding/src/introduction.md)**：构建、测试和发布 Horizon mod 的实操手册。
+- **[Where the mod API is going](design/mod-api/direction.md)**：钩子、s 的架构原则
