@@ -1,97 +1,46 @@
-# Horizon native client
+Horizon 原生客户端
 
-`horizon-client` is the playable Rust client for Minecraft Java Edition 26.4.1.
-It streams a world around the player on worker threads, renders every vanilla
-block model with smooth lighting and biome tints, and runs the validated player
-physics, health and hunger at 20 ticks per second. You can mine with vanilla
-hardness/tool rules, collect drops from the block loot tables, place blocks,
-craft in the 2x2 inventory grid or on a crafting table, and save and reload worlds
-in vanilla's Anvil format.
+horizon-client 是 Minecraft Java Edition 26.4.1 的可玩 Rust 客户端。它在工作线程上围绕玩家流式加载世界，渲染所有原版方块模型并带平滑光照和生物群系着色，并以每秒 20 tick 运行经过验证的玩家物理、生命值和饥饿系统。你可以按照原版硬度/工具规则进行挖掘，从方块战利品表中收集掉落物，放置方块，在 2×2 物品栏网格或工作台上合成，并以原版的 Anvil 格式保存和重新加载世界。
 
-Get the client through [the launcher](../launcher/README.md). See the [parity workflow](parity-workflow.md)
-for how we compare behaviour against vanilla and [known issues](known-issues.md) for current limitations.
+通过启动器获取客户端。关于我们如何与原生版本对比行为，请参阅对等性工作流；关于当前限制，请参阅已知问题。
 
-On Windows, the launcher uses a stable executable path for each game home across
-release and native-mod updates. Its private runtime copy lives under the launcher's
-data folder in `run/<home key>/game/`; installed versions remain intact. Opening a
-world to other machines can still require an initial Windows Firewall permission.
-The launcher does not create firewall rules or change network-profile settings.
+在 Windows 上，启动器为每个游戏主目录使用稳定的可执行文件路径，跨越发行版和原生模组更新。其私有运行时副本位于启动器数据文件夹下的 run/<home key>/game/；已安装的版本保持不变。向其他机器开放世界仍可能需要一次初始的 Windows 防火墙权限。启动器不会创建防火墙规则或更改网络配置文件设置。
 
-## Find your best graphics settings
+找到最佳图形设置
 
-From the title screen, open **Options → Video Settings → Graphics Benchmark**.
-The benchmark changes only two settings: render distance and graphics API. GPU culling
-stays on Auto during every trial and is never changed, and so do far terrain, shaders,
-render resolution, simulation distance, present mode, workers and budgets.
+从标题屏幕打开 Options → Video Settings → Graphics Benchmark。基准测试只更改两个设置：渲染距离和图形 API。GPU 剔除在每个试验期间都保持 Auto，从不更改，远处地形、着色器、渲染分辨率、模拟距离、呈现模式、工作线程和预算也同样不变。
 
-**Find my best settings** compares every graphics API this system offers (Vulkan and
-OpenGL on Linux, DirectX 12, Vulkan and OpenGL on Windows, Metal on macOS) at one
-render distance, then measures the best API at a second distance. It fits frame time
-against render distance to predict where each preset's target is met and checks that
-distance with a real trial. **Run thorough benchmark** measures up to render distance 64
-and repeats every measurement. Render distances it tries are multiples of 4 from 8 up.
-Each trial is its own game process, so a crash in one API only skips that trial. An API the
-GPU has no adapter for is shown as "Not supported by this GPU" and skipped next time.
+Find my best settings 在一个渲染距离下比较此系统提供的每种图形 API（Linux 上的 Vulkan 和 OpenGL，Windows 上的 DirectX 12、Vulkan 和 OpenGL，macOS 上的 Metal），然后在第二个距离下测量最佳 API。它将帧时间对渲染距离进行拟合，以预测每个预设的目标在何处达成，并用真实试验检查该距离。Run thorough benchmark 测量到渲染距离 64 并重复每次测量。它尝试的渲染距离是从 8 起的 4 的倍数。每个试验都是自己的游戏进程，因此某个 API 崩溃只会跳过该试验。GPU 没有适配器的 API 显示为“Not supported by this GPU”，并在下次跳过。
 
-The first run generates a benchmark world once ("Preparing benchmark world") and keeps
-it under `graphics-benchmark/` in the game folder; every trial gets a copy. A new game
-build generates it again. Quick generates out to render distance 32 and times it: if
-the extra chunks to reach 64 would take under a minute at that speed, it goes on to
-64, so quick can measure real trials up to 64. Otherwise it stays at 32 and labels
-anything higher as an estimate. Quick also stops at 32 when an RD 32 trial loaded
-slowly. Thorough always goes to 64.
+首次运行会生成一次基准测试世界（“Preparing benchmark world”），并将其保存在游戏文件夹的 graphics-benchmark/ 下；每个试验都会得到一份副本。新的游戏构建会重新生成它。Quick 生成到渲染距离 32 并计时：如果以该速度到达 64 所需的额外区块耗时少于一分钟，它会继续到 64，因此 quick 可以测量最多到 64 的真实试验。否则它停留在 32，并将任何更高的距离标记为估计值。当 RD 32 试验加载缓慢时，Quick 也会在 32 停止。Thorough 始终到 64。
 
-Three presets come out of it, shown side by side with the render distance and a few
-words each, and the full reason when you point at one:
+由此产生三个预设，并排显示渲染距离和几句简短说明，指向某个预设时显示完整理由：
 
-- **Performance**: the highest frame rate, at render distance 8 unless even that
-  cannot hold 60 FPS.
-- **Balanced**: the highest render distance where the 1% low holds 60 FPS and the
-  average holds your display's refresh rate.
-- **Quality**: the highest render distance (up to 64) where the 1% low holds 60 FPS.
+· Performance：最高帧率，渲染距离为 8，除非连 8 都无法保持 60 FPS。
+· Balanced：1% low 保持 60 FPS 且平均值保持显示器刷新率的最高渲染距离。
+· Quality：1% low 保持 60 FPS 的最高渲染距离（最多 64）。
 
-If no render distance reaches 60 FPS, the page says so and offers the fastest option.
-Two APIs whose speeds differ by less than the measurement noise are not ranked: the
-one Horizon already uses stays. Each trial is listed below the presets as "average FPS |
-1% low FPS", green when the 1% low holds 60, orange from 30 and red below; point at
-one for its range, stutters and whether the CPU or GPU holds it back. Leave Horizon at the title while it measures: another
-world or game can distort the comparison.
+如果没有渲染距离能达到 60 FPS，页面会说明并提供一个最快选项。速度差异小于测量噪声的两个 API 不进行排名：Horizon 已在使用的那个保持不变。每个试验列在预设下方，格式为“平均 FPS | 1% low FPS”，当 1% low 保持 60 时为绿色，从 30 起为橙色，低于则为红色；指向某个试验可查看其范围、卡顿以及是 CPU 还是 GPU 拖了后腿。测量时让 Horizon 停留在标题屏幕：另一个世界或游戏会扭曲比较结果。
 
-The benchmark opens separate worker windows with their own settings. If a trial
-crashes or times out, Horizon skips that combination. If you close Horizon or it
-crashes, the next title screen resumes where it stopped. Saved results are local to
-the instance, GPU, driver and game build. After an update, run again to get a current
-recommendation.
+基准测试会打开带有各自设置的独立工作窗口。如果某个试验崩溃或超时，Horizon 会跳过该组合。如果你关闭 Horizon 或它崩溃了，下一个标题屏幕会从停止处继续。保存的结果是相对于实例、GPU、驱动程序和游戏构建的本地结果。更新后，请再次运行以获得当前推荐。
 
-Nothing changes until you press a preset. A new graphics API takes effect the next
-time you start the game. **Undo benchmark settings** restores the previous settings
-if they have not been manually changed since applying.
+在你按下某个预设之前不会有任何更改。新的图形 API 在下次启动游戏时生效。Undo benchmark settings 如果在应用后设置未被手动更改，则恢复之前的设置。
 
-## musl Linux: manual installation
+musl Linux：手动安装
 
-On x86-64 musl distributions, download `horizon-linux-musl-x86_64.tar.gz` from the
-[Nightly release](https://github.com/horizon-rust/horizon/releases/tag/nightly), when available. This optional
-build is omitted if its build fails. The launcher does not install or update it. Its desktop gameplay and
-vanilla parity are still unverified; see the [musl build limitations](release-flow.md#builds).
+在 x86-64 musl 发行版上，当可用时，从 Nightly 发布下载 horizon-linux-musl-x86_64.tar.gz。此可选构建如果构建失败则会被省略。启动器不会安装或更新它。其桌面游戏体验和原版对等性仍未验证；请参阅 musl 构建限制。
 
-You need a working X11 or Wayland desktop, musl, libgcc, ALSA and libudev. For Vulkan, install both the loader
-(`libvulkan.so.1`) and your GPU's driver. On Alpine, the common runtime packages are:
+你需要一个可用的 X11 或 Wayland 桌面、musl、libgcc、ALSA 和 libudev。对于 Vulkan，请同时安装加载器（libvulkan.so.1）和你的 GPU 驱动程序。在 Alpine 上，常见的运行时包是：
 
 ```sh
 sudo apk add musl libgcc alsa-lib eudev-libs vulkan-loader
 ```
 
-Install the appropriate Mesa/Vulkan driver and window-system libraries for your desktop separately; OpenGL
-also needs a working musl-compatible OpenGL/EGL stack. NVIDIA's proprietary userspace drivers require glibc
-and cannot be loaded by this build; see [Alpine's GPU requirements](https://wiki.alpinelinux.org/wiki/Requirements).
+请单独为你的桌面安装相应的 Mesa/Vulkan 驱动程序和窗口系统库；OpenGL 还需要一个可用的、兼容 musl 的 OpenGL/EGL 栈。NVIDIA 的专有用户空间驱动程序需要 glibc，无法被此构建加载；请参阅 Alpine 的 GPU 要求。
 
-Resource preparation needs a **musl-compatible system JDK 25** (including `java` and `javac`). Mojang's bundled
-Linux Java runtime needs glibc. Install JDK 25 from your distribution or another musl-compatible provider,
-set `JAVA_HOME` to that JDK, and check `"$JAVA_HOME/bin/java" -version`. You also need your own Minecraft Java
-Edition 26.4.1 installation and its server jar. Download the server jar yourself from the `downloads.server.url`
-in that version's launcher JSON. Horizon's preparer does not download it.
+资源准备需要一个兼容 musl 的系统 JDK 25（包括 java 和 javac）。Mojang 捆绑的 Linux Java 运行时需要 glibc。请从你的发行版或其他兼容 musl 的提供方安装 JDK 25，将 JAVA_HOME 设置为该 JDK，并检查 "$JAVA_HOME/bin/java" -version。你还需要你自己的 Minecraft Java Edition 26.4.1 安装及其服务器 jar。请自行从该版本的启动器 JSON 中的 downloads.server.url 下载服务器 jar。Horizon 的准备程序不会下载它。
 
-Extract the archive and, inside its folder, run the following with your actual paths:
+解压归档，并在其文件夹内使用你的实际路径运行以下命令：
 
 ```sh
 ./horizon-prepare --prepare --minecraft-dir /path/to/minecraft --server-jar /path/to/server.jar
@@ -99,480 +48,20 @@ Extract the archive and, inside its folder, run the following with your actual p
 ./horizon-client --resources "$PWD/.local/horizon-client/26.4.1"
 ```
 
-The sounds command copies the sounds from your Minecraft installation's asset store. If that store is
-incomplete, obtain the missing assets through your Minecraft launcher first. Preparation details and alternative
-layouts are described below.
+sounds 命令从你的 Minecraft 安装的资源存储中复制声音。如果该存储不完整，请先通过你的 Minecraft 启动器获取缺失的资源。准备细节和其他布局如下所述。
 
-Updates are manual: download and extract the next musl archive, prepare its resources, and use that version's
-programs. Keep your saves in a separate `HORIZON_HOME` and point each version at it. Back up saves before
-updating. The bundled `horizon-server` also refuses automatic updates because the server update archives use
-glibc. An absent musl archive is not a reason to install the glibc archive on a musl system.
+更新是手动的：下载并解压下一个 musl 归档，准备其资源，并使用该版本的程序。将你的存档放在单独的 HORIZON_HOME 中，并让每个版本指向它。更新前备份存档。捆绑的 horizon-server 也拒绝自动更新，因为服务器更新归档使用 glibc。缺少 musl 归档并不是在 musl 系统上安装 glibc 归档的理由。
 
-## FreeBSD
+FreeBSD
 
-On FreeBSD x86-64, the supported target is FreeBSD 15.1 or newer, where libc
-includes `renameat2`. Horizon resolves that symbol at run time, so builds also
-link and start on older FreeBSD releases: where the symbol is absent, file
-publication falls back to hard links and directory publication to its
-create-dir claim. A filesystem without hard links needs FreeBSD 15.1 for those
-paths. Build the client from a checkout with the native target. The full desktop
-build needs the ALSA and libudev libraries (`pkg install alsa-lib
-libudev-devd`) and a working Vulkan driver; `--no-default-features` builds the
-headless server without them. The launcher has no official FreeBSD binary yet.
+在 FreeBSD x86-64 上，支持的目标是 FreeBSD 15.1 或更新版本，其中 libc 包含 renameat2。Horizon 在运行时解析该符号，因此构建也能在较旧的 FreeBSD 发行版上链接和启动：在符号缺失的地方，文件发布回退到硬链接，目录发布回退到其创建目录声明。没有硬链接的文件系统需要 FreeBSD 15.1 才能使用这些路径。从检出中构建客户端并使用原生目标。完整桌面构建需要 ALSA 和 libudev 库（pkg install alsa-lib libudev-devd）以及可用的 Vulkan 驱动程序；--no-default-features 构建无头服务器，不需要它们。启动器目前没有官方的 FreeBSD 二进制文件。
 
-FreeBSD sizes the main thread stack from `RLIMIT_STACK`. Horizon raises its
-soft limit and re-executes when needed; if the hard limit is too low, raise it
-with `ulimit -Hs`. Do not set `LIBPTHREAD_SPLITSTACK_MAIN`, which reduces the
-main stack to 4 MiB and prevents guest mods from starting.
+FreeBSD 根据 RLIMIT_STACK 设置主线程栈大小。Horizon 在需要时提高其软限制并重新执行；如果硬限制太低，请用 ulimit -Hs 提高它。不要设置 LIBPTHREAD_SPLITSTACK_MAIN，它会将主栈减少到 4 MiB 并阻止 guest 模组启动。
 
-## Run from a checkout
+从检出运行
 
-Use current stable Rust (1.95 or newer) and JDK 25 (Python 3.11+ only for the development
-harnesses). A checkout never
-downloads the game: resource preparation imports **your own copy** (the 26.4.1
-client from your official launcher install, and the 26.4.1 server jar you
-downloaded yourself),
-verifies it against the pinned checksums, runs vanilla's data generator and small
-exporters against those jars, and extracts the jar's assets and data into ignored
-`.local/horizon-client/26.4.1/`. Sounds (about 380 MB) are copied from your
-launcher's asset store by `horizon-prepare sounds`, each file checked against the asset
-index's SHA-1. Preparation also tries to replace the JAR's gray 1×1 title panorama
-placeholders with the full textures from that asset store. If the store is missing or
-incomplete, preparation logs a warning and keeps the placeholders. To import the panorama
-later without rerunning the Java exporters, run `horizon-prepare panorama` (or
-`cargo run --release -p horizon-prepare -- panorama` in a checkout). Pass
-`--minecraft-dir PATH` when using a different Minecraft installation.
-Prepared resources are private; never commit them.
+使用当前稳定版 Rust（1.95 或更新）和 JDK 25（Python 3.11+ 仅用于开发测试工具）。检出从不下载游戏：资源准备导入你自己的副本（来自官方启动器安装的 26.4.1 客户端，以及你自行下载的 26.4.1 服务器 jar），根据固定的校验和进行验证，对这些 jar 运行原版的数据生成器和小型导出器，并将 jar 的资源和数据提取到被忽略的 .local/horizon-client/26.4.1/。声音（约 380 MB）由 horizon-prepare sounds 从你启动器的资源存储中复制，每个文件根据资源索引的 SHA-1 进行检查。准备过程还会尝试用该资源存储中的完整纹理替换 JAR 的灰色 1×1 标题全景占位符。如果存储缺失或不完整，准备过程会记录警告并保留占位符。要稍后导入全景而无需重新运行 Java 导出器，请运行 horizon-prepare panorama（或在检出中运行 cargo run --release -p horizon-prepare -- panorama）。使用不同的 Minecraft 安装时传入 --minecraft-dir PATH。准备好的资源是私有的；切勿提交它们。
 
-Preparation is `horizon-prepare` (`crates/horizon-prepare`, Rust): it needs no Python, only
-the JDK, for the small exporters that call Mojang's own code. Release folders ship it beside
-`horizon-client`, and the launcher prepares with it and copies the sounds as part of preparing.
+准备工具是 horizon-prepare（crates/horizon-prepare，Rust）：它不需要 Python，只需要 JDK，用于调用 Mojang 自身代码的小型导出器。发布文件夹将其与 horizon-client 一起提供，启动器用它进行准备，并在准备过程中复制声音。
 
-`--output DIR` puts the resources elsewhere (the exporters' scratch files stay in the version
-folder's `.local/`), for preparing and for the asset commands alike. `horizon-prepare --check`
-exits 0 when the resources are complete and current for this preparer, and otherwise prints
-each gap with the command that fills it on stdout and exits 1. It also exits 1 when it can't
-check, with `error:` on stderr (no `research-lock.json`, say). It runs no Java and reads no game
-files: it tests which files are there and the versions they were made for, not their contents, so
-a launcher that suspects damage prepares again. A preparation stamps its resources with the
-preparer's `OUTPUT_VERSION` (`horizon-prepare.json`) when it finishes, and removes the stamp
-before it writes anything, so `--check` reports a folder being prepared, or whose preparation
-stopped, as not current. Resources prepared before the stamp existed report an unknown version
-until they are prepared again. One preparation at a time writes to a folder: each holds
-`.horizon-prepare.lock` in the resources and in the version folder's `.local/`, and a second one
-waits for the first. `--complete` prepares, copies the sounds, and fails unless `--check` would
-then pass: one command for resources with nothing missing. `--progress json` prints one JSON
-object a line instead of plain text (its format is part of the Launch API:
-[docs/api/launch.md](api/launch.md#--progress-json)). Exit codes: 0 done, 1 failed or gaps found,
-2 a refused command line.
-
-A launcher whose files are laid out its own way names them one by one instead of
-`--minecraft-dir`: `--version-json` (the pinned version's JSON), `--client-jar`,
-`--libraries-dir` (the client's libraries, Maven layout) and `--assets-dir` (the asset store,
-with `indexes/` and `objects/`); each replaces only what it names, and every file is still
-checked against `research-lock.json`'s pins. When an earlier import beside `--root` is still
-verified, it is reused and the named files aren't read. Two things no such launcher keeps:
-- **The server jar.** The first `--prepare` needs `--server-jar`. Horizon never downloads it; a
-  launcher downloads it (the version JSON's `downloads.server`) only for a signed-in account that
-  owns Minecraft: Java Edition, as `horizon-launcher` does.
-- **Java 25.** `--java-home PATH` names a runtime the launcher manages. The preparer takes the first
-  Java of the pinned version from `JAVA_HOME`, the `PATH`, `--java-home`, then the official
-  launcher's runtimes.
-
-```sh
-cargo run --release -p horizon-prepare -- --prepare --server-jar ~/Downloads/server.jar
-cargo run --release -p horizon-prepare -- sounds
-cargo run --release -p horizon-game -- --render-distance 12
-```
-
-Development builds that link quickly: `cargo build --profile fast -p horizon-game`.
-
-On Windows, with the build prerequisites and prepared resources above and `python` on `PATH`, run
-`tools\build-and-run.bat --world "Dev World" --render-distance 8` from the checkout.
-It builds `target\fast\horizon-client.exe`, passes along game arguments, and prints the new
-temporary run directory. Saves, options and logs stay there by default, not in the checkout
-or in your regular Horizon profile. Each invocation starts with a fresh directory.
-
-`HORIZON_OCCLUSION_PROFILE=1` enables detailed entity-occlusion phase and bounds-scan timings
-in `horizon-ctl stats` and `bench`. The normal benchmark keeps these CPU-clock reads disabled;
-query, cache-hit and cull counters remain available without profiling.
-
-Optional Windows allocator build features are documented in
-[Windows allocator experiments](windows-allocators.md).
-
-| Option | Meaning |
-| --- | --- |
-| `--world NAME` | World folder under `saves/` (default "New World"); reopened if it exists |
-| `--seed N` | Seed for a new world (numbers or text, like vanilla) |
-| `--creative` | Creative mode (instant breaking, pick block) |
-| `--render-distance N` | Chunks, 2..128 (default 12) |
-| `--resources PATH` | Prepared resource directory |
-
-| Control | Action |
-| --- | --- |
-| Mouse | Look (vanilla default sensitivity) |
-| WASD / Space / Left Shift / Left Ctrl | Move, jump, sneak, sprint |
-| Left / right click | Break (hold) / place or use; right click opens crafting tables |
-| Middle click | Pick block (creative) |
-| 1–9, scroll | Select hotbar slot |
-| E | Inventory and 2x2 crafting (shift-click to quick-move or craft all) |
-| Q / Ctrl+Q | Drop one / drop stack |
-| F3 | Debug overlay (position, chunk, light, biome, FPS) |
-| F3 + S | Dump the texture atlas to `screenshots/debug/`: `minecraft_textures_atlas_gui.png` with `minecraft_textures_atlas_gui.txt` beside it, every sprite's rect in texels (vanilla's `TextureManager.dumpAllSheets`) |
-| Esc | Pause menu (Save and Quit) |
-
-Worlds autosave every 6000 ticks (5 minutes), when chunks unload and on quit.
-On headless Linux use `vscreen start ./target/release/horizon-client` and
-`vscreen shot`.
-
-Server dialogs replace the visible menu without closing it. Dismissing the
-dialog returns to the open inventory, container, or other screen.
-
-Sound: the game prints the output it opened (`Horizon: audio output ...`) or
-why it has none (`Horizon: no sound: ...`). It opens none with
-`HORIZON_NO_AUDIO` set, nor on a `vscreen`, where tests run beside someone
-listening; `HORIZON_AUDIO=1` opens it there anyway, so send it to a null sink
-(`PIPEWIRE_PROPS='{ target.object=<sink> node.dont-fallback=true }'`). Don't
-mute a test run's stream in the mixer: PipeWire remembers the mute for every
-later `horizon-client`. The launcher starts the game as "Horizon" for that
-reason. On Linux and FreeBSD, Horizon requests a 1024-frame fixed buffer for lower latency;
-if your audio server underruns (e.g. PipeWire with `min-quantum` ≥ 1024), set
-`HORIZON_AUDIO_BUFFER=2048` or `HORIZON_AUDIO_BUFFER=default` to use the backend's
-default buffer size.
-
-### Older servers
-
-To join a **26.3** server, launch Horizon with its **26.4.1** client and resources.
-Open **Multiplayer → Direct Connection**, enter the server address and join.
-Horizon translates the protocol automatically. You don't need to install the
-26.3 client or a protocol translation mod.
-
-Horizon recognizes 26.4, 26.3, 26.2, 26.1.x, 1.21.11, 1.21.9/1.21.10,
-1.21.7/1.21.8, 1.21.6, 1.21.5, 1.21.4, 1.21.2/1.21.3, 1.21/1.21.1,
-1.20.5/1.20.6, 1.20.3/1.20.4 and 1.20.2.
-
-**Troubleshooting proxies.** Horizon selects an adapter from the server's
-status reply. If a proxy echoes the client's protocol, Horizon can still
-recognize an exact release name like `26.3` in the reply, or a range like
-`Velocity 1.21-26.3`, which it joins as the newest release named. A log entry like
-`Joining <address> as a 26.3 server` confirms which adapter Horizon selected.
-
-If detection fails and you know the server runs 26.3, open the launch
-options for your instance in the launcher.
-
-- **Glass** — Open **Instance settings → Launch commands**.
-- **Blocks** (including Nord) — On **Home**, select **Launch…** in the **Instance** row.
-
-Add `HORIZON_SERVER_PROTOCOL=777` to **Environment variables**, save and restart the game.
-This overrides detection for other servers in that instance too. Remove the
-variable and restart to restore automatic detection.
-
-To disable older-server support entirely, including the override, set
-`HORIZON_OLDER_SERVERS=0` before starting the game. For one run from a checkout:
-
-```sh
-HORIZON_OLDER_SERVERS=0 cargo run --profile fast -p horizon-game -- --server 127.0.0.1:25565
-```
-
-In PowerShell, set `$env:HORIZON_OLDER_SERVERS = '0'`, then run the same Cargo
-command without the environment assignment at its start.
-
-This does not load Fabric JARs or emulate every older version's movement and
-combat. Older item components still have gaps; a recognized protocol is not a
-promise of complete compatibility. The 1.21.6 and 1.21.7/1.21.8 adapters use vanilla
-packet layouts shared by these releases, with separate item/sound mappings for
-1.21.6. The 1.21.5 adapter also removes vanilla's chunk-buffer padding and converts crouch/action commands,
-hanging-entity metadata and the pre-1.21.6 attribute-modifier/equippable layouts.
-The 1.21.4 bridge converts its older chunks, tooltip flags, nested stacks, chat,
-team rules and entity metadata. Old inventory clicks use the server's authoritative
-slot/cursor resynchronization. Smithing previews follow the server's synced trim
-registry; inline 1.21.4 trim holders and templates outside the known vanilla item
-set remain unsupported.
-The 1.21.2/1.21.3 bridge also handles particle flags and client-chosen trail lifetimes,
-vehicle movement, tab-list hats, integer custom-model data, old creaking-heart states
-and the transient creaking type. Custom-model data uses the first float when sent
-back; integers beyond exact float precision can lose precision. Server-delegated
-block/entity picking is not supported on 1.20.2 through 1.21.3, whose old pick packet
-requires a client inventory index instead of a world target.
-The 1.21/1.21.1 bridge converts older recipe declarations and book updates, food
-consumption data, potions, instruments, teleports, inventory windows and settings.
-Boat wood variants become their corresponding modern entity types, retaining
-movement, metadata and passengers when recreated. Old explosions preserve their
-radius, destroyed-block updates and knockback. Custom recipe serializers and
-consumable effects without an old representation remain unsupported.
-The 1.20.5/1.20.6 bridge also converts UUID-based attribute modifiers, food without
-a remainder field, horse inventory sizes, projectile acceleration and item-use
-packets without rotation. Static enchantment and painting names are supplied in
-their original wire-id order; their definitions use the client's prepared resources.
-Old modifier names become vanilla's canonical identifiers and cannot retain arbitrary
-original display names on write-back. New identifiers without a known old UUID
-receive a stable generated UUID, so their original identifier is lost on a round trip.
-The old three-component projectile acceleration is represented by its
-magnitude; a custom direction independent of velocity has no scalar representation.
-Wolf registry references on 1.21 through 1.21.4 are normalized past their older
-holder encoding; inline wolf definitions on those versions remain unsupported.
-The 1.20.3/1.20.4 bridge splits the whole-NBT registry sync and upgrades legacy
-NBT item stacks through Horizon's datafixes. A connection-local cache retains original
-tags for unchanged stacks, bounded to 1,024 entries and 8 MiB of serialized values;
-ambiguous normalized keys, evicted entries and entries over 256 KiB use semantic
-reconstruction. Modified entity/block-entity data has no general reverse datafix,
-and newer components without an old field cannot be represented. Incoming block-entity
-updates and chunk entries use forward datafixes for banner patterns, skull profiles,
-text and nested inventory stacks, retaining opaque fields and the original tag identity.
-The legacy registry and item context is acquired only for translations that read it,
-not for movement, keepalives or other packets that do not use that data.
-Independent vanilla fixtures cover these conversions; they do not establish full rendered parity. Static banners,
-enchantments, paintings, instruments and the original wolf coat use vanilla names.
-Old recipes, trades, horse equipment, attribute/effect metadata and particles are
-translated; legacy commands retain the chat tracker's acknowledgement even without
-signable arguments. Full older movement, combat and particle behavior parity remains
-unfinished. Authentication follows the login encryption request, and old secure-chat
-enforcement is applied when server data arrives; online-mode chat remains unvalidated.
-The 1.20.2 bridge converts JSON component fields to NBT while retaining real NBT
-and the login-disconnect JSON exception. It selects saved-item data version 3578,
-handles width-first shaped recipes and grass/short_grass names, splits old score
-removals, supplies absent objective/explosion fields from vanilla defaults and
-reads vibration source identifiers. Its single server resource-pack slot uses
-connection state across configuration and play; newer intermediate statuses have
-no old response. Pack replacement and asynchronous results retain native pack
-generation identity. Vanilla's global inactive-pack failure policy still applies,
-including a late failed download affecting newly pending packs. Advanced mutated
-entity NBT has no general reverse schema, including old projectile potion data.
-Structured hover-item and hover-entity rendering still has native gaps; verified
-wire-text conversion does not establish complete interactive hover behavior.
-Online-mode login and complete interactive playthroughs on these versions
-have not been validated. Earlier Java releases, Classic/Alpha/Beta,
-April Fools and Bedrock are outside the implemented adapter set.
-
-For a protocol-only development check, append `--server-protocol 772` to
-`cargo run -p horizon-protocol --example protocol_probe -- 127.0.0.1:25565 20`.
-The probe fails if it encounters packet or chunk decode errors.
-Use `--server-protocol 764` for 1.20.2, `765` for 1.20.3/1.20.4, `766` for 1.20.5/1.20.6,
-`767` for 1.21/1.21.1, `768` for 1.21.2/1.21.3, `769` for 1.21.4, `770` for 1.21.5,
-`771` for 1.21.6, `772` for 1.21.7/1.21.8, `773` for 1.21.9/1.21.10, `774` for 1.21.11,
-`775` for 26.1.x, `776` for 26.2, `777` for 26.3, or `778` for 26.4.
-
-The registry mappings and named pinned IDs are generated from official vanilla
-reports. `tools/regenerate_registry_id_adapters.py` records each release's exact
-rename, reassignment, state-alias, inheritance and static-name options. Each
-release listed in `RELEASES` needs `VERSION/jars/client.jar` and its matching
-official `VERSION/datagen/reports/{registries,blocks}.json`. For unobfuscated
-26.1+ releases, `tools/version_port.py prepare VERSION --download` supplies these.
-For older releases, use owned official client jars and reports exported by the
-matching vanilla server's data generator:
-
-```sh
-java -DbundlerMainClass=net.minecraft.data.Main -jar VERSION/jars/server.jar --reports --output VERSION/datagen
-```
-
-With those inputs prepared, run:
-
-```sh
-python3 tools/regenerate_registry_id_adapters.py --versions /path/to/prepared/versions
-python3 tools/regenerate_registry_id_adapters.py --versions /path/to/prepared/versions --check
-```
-
-The version store defaults to `HORIZON_VERSIONS` (or `~/code/horizon-parity/versions`).
-The pin uses the repository's imported `.local/` jar and reports; `--new DIR`
-selects a separately prepared pin. `--only VERSION...` selects releases while
-still checking pinned constants. `--check` writes no tracked files and fails if
-any output differs; regeneration itself downloads nothing. This checks
-report-derived IDs; gameplay still needs its parity harnesses. When bumping the
-pin, regenerate these files and review the mappings with its reports. That
-regeneration also rewrites the data component table: `item::component` is the
-generated `data_component_type` module of `pinned_ids.rs` (every component in
-report order, with its `NAMES` table), so a bump that registers, renames or
-renumbers components shows up there rather than in a hand-typed list.
-
-### Agent control (`horizon-ctl` and MCP)
-
-AI agents and scripts play Horizon through `horizon-ctl`, a command line that
-reads the game as JSON and acts like a player, and `horizon-ctl mcp`, an MCP
-server with the same commands. `--control` makes the game accept them on a
-local socket; under control, losing window focus does not pause the game or
-release held keys, so a script can play while you use other windows.
-
-```sh
-cargo build --release -p horizon-game -p horizon-ctl --bins
-C=target/release/horizon-ctl
-$C launch --world Survival --seed 5 --wait   # start the game, open or create the world, wait for it
-$C state                                     # player, world, screen, crosshair target
-$C find-block birch_log                      # the 16 nearest loaded logs
-$C goto -0.5 65 -2.5 --near 2.5              # walk there along a path
-$C break -1 65 -3                            # mine it: {"drops": {"minecraft:birch_log": 1}, ...}
-$C inventory                                 # hotbar, inventory, armor, offhand, counts
-$C open-inventory                            # craft planks in the 2x2 grid:
-$C click-slot 0; $C click-slot 100 right; $C click-slot 0; $C click-slot 200 shift; $C close
-$C place 2 65 -2 --item birch_planks         # {"changed": true, "block": {...}}
-$C pause; $C ui                              # the pause menu's widgets: ids, kinds, labels, bounds
-$C click options; $C set fov 0.75; $C click done   # widgets by id
-$C screenshot /tmp/view.png                  # PNG of the next presented frame
-$C quit                                      # save and exit
-```
-
-`horizon-ctl help` lists the commands by group and `horizon-ctl COMMAND --help`
-explains one with examples; `horizon-ctl help --game` lists what the running
-game accepts, test hooks included. The widget IDs above are independent of the
-client language; use `ui` to discover IDs for other widgets
-([agent-control.md](agent-control.md#the-widget-tree)).
-
-- **Observe:** `state` (position, rotation, velocity, health, food, saturation,
-  XP, effects, game mode, dimension, time, weather, the screen and what the
-  crosshair points at), `looking-at`, `entities [RADIUS] [TYPE]` (mobs with
-  ids and health, dropped items, orbs), `block X Y Z`, `blocks X1 Y1 Z1 X2 Y2 Z2`, `light X1 Y1 Z1 X2 Y2 Z2`,
-  `find-block BLOCK [RADIUS]`, `inventory` (stacks with their components as
-  SNBT), `screen` (the open screen or title menu, its buttons and slots) and
-  `messages` (chat, title, subtitle and action bar).
-- **Move and act:** `move DIR SECONDS`, `jump`, `goto X Y Z` (A* over standable
-  blocks: steps up one block, drops up to three, avoids lava), `look`,
-  `look-at` a point, block face or entity, `attack [ID]`, `break X Y Z`,
-  `place X Y Z [--item ITEM]`, `interact X Y Z` (doors, chests, crafting
-  tables), `use-item [--hold S]` (eat, drink, throw), `select SLOT|ITEM`, `drop`.
-- **Widgets:** `ui` lists every widget of the open screen (title menus, pause,
-  options pages, inventories and menus): an id, its kind
-  (`button`, `slider` with its 0..1 `value`, `field`, `row`, `tab` with
-  `selected`, `slot` with its stack), the label and its bounds. Ids come from
-  labels (`FOV: 70` is `fov`, `Video Settings...` is `video-settings`, a
-  world row is the world's name; a repeat gets `-2`), else `row-0`, `field-0`,
-  and slots are `slot-ID`. `click ID [right] [shift]` clicks one as the mouse
-  would and `set ID VALUE` moves a slider to 0..1; after a click, the next
-  `ui`, `click` or `set` waits for the screen to be redrawn. Design and plans:
-  [agent-control.md](agent-control.md).
-- **Options:** `options-get [KEY...]` gives every `options.txt` option by its
-  vanilla key with its value and what it accepts (`{"type": "int", "min": 30,
-  "max": 110, "value": 70}`; enums with `choices`, key bindings as
-  `key.keyboard.w`); `options-set KEY VALUE` sets one, applies it at once and
-  saves `options.txt` as the options screen does. A value the option refuses
-  is an error saying what it accepts, not vanilla's silent reset.
-- **Waits and events:** `wait-for screen NAME|widget ID|loaded|chat TEXT|event
-  KIND [--timeout S] [--since SEQ]` replies once the game gets there (a timeout
-  is an error with `"kind": "timeout"`), so scripts don't poll. `events [--since
-  SEQ]` lists what happened, oldest first, each with a `seq` and the `tick`:
-  `screen` (from, to), `chat` (text), `death`, `respawn`, `item` (item, delta),
-  `dimension`, `world` (opened, closed). Take `last` from `events` before an
-  action whose event you then `wait-for --since` it, so a fast one isn't missed.
-- **Screens:** `open-inventory`, `click-slot SLOT [right] [shift]` (0-8 hotbar,
-  9-35 inventory, 100+ crafting grid, 200 result, 300+ containers, 560-563
-  armor, 564 offhand, 600+ stations), `close`, `click-button LABEL` (any
-  button of any screen or title menu, by its label),
-  `click-at X Y`, `type TEXT` (on the create-world screen `--field name|seed
-  --replace`), `chat`, `command`, `respawn`, `pause`, `resume`.
-- **World:** `tp`, `give`, `time`, `setblock`, `summon`, `wait TICKS`, and the
-  benchmarking commands `bench`, `stats` and `fly` (below).
-
-Actions block until they finish or time out and reply with the outcome: `goto`
-says whether it arrived, `break` what dropped and what was picked up, `place`
-the block placed. `stop` cancels the running action. Every reply is one JSON
-line; errors are `{"error": "..."}` objects, and the exit status is 0 on
-success, 1 when the game replied with an error, 2 for a usage error and 3 when
-the game cannot be reached or started. `horizon-ctl script FILE` (or stdin)
-runs one command per line with shell-like quoting and stops at the first error
-(`--keep-going` doesn't); `sleep S` waits. `horizon-ctl -` is the older form
-that reads stdin and keeps going.
-
-`launch` finds the game to start: `--game PATH`, else a `horizon-client` next
-to `horizon-ctl` (a build folder or a release folder), else the newest version
-the launcher installed (`--version TAG` picks another), run with its prepared
-resources from the game home, where the saves are. So after installing with
-the launcher, `horizon-ctl launch --world X --wait` is all an agent needs.
-Other arguments go to the game; its output goes to a `.log` file beside the
-socket.
-
-**Logs and crash reports.** Like vanilla, the game writes `logs/latest.log`
-in the game home (`$HORIZON_HOME`, else `~/.local/share/horizon`; the
-dedicated server in its own folder) with lines like
-`[12:04:31] [Render thread/INFO]: message`, and at start archives the last
-run's as `logs/<yyyy-mm-dd>-<n>.log.gz` (seven a day). Messages still print on
-stderr as before. A panic on the main thread or a fatal error writes
-`crash-reports/crash-<yyyy-mm-dd_HH.MM.SS>-client.txt` (the error, its stack,
-the machine, the GPU, render settings, resource packs, the open world and the
-last 50 log lines) and the game exits with a non-zero code. `horizon-ctl logs
-[--lines N]` prints the end of latest.log and `horizon-ctl logs --crash` the
-newest report (the `logs` MCP tool returns the same). F3 + C held for ten
-seconds crashes the game on purpose, as in vanilla (the world is saved first);
-development builds also crash with `HORIZON_DEBUG_CRASH=SECONDS`, that long
-after the first frame.
-
-**MCP.** `horizon-ctl mcp` serves the Model Context Protocol over stdin and
-stdout (JSON-RPC 2.0, one message per line), with one tool per command and a
-JSON schema for each; `screenshot` returns the frame as an image. Register it
-in an MCP client as a stdio server with the command `horizon-ctl` and the
-argument `mcp` (`--socket PATH` before `mcp` to pick a socket).
-
-**Transport.** On Linux and macOS the endpoint is a Unix socket:
-`$HORIZON_CONTROL`, else `$XDG_RUNTIME_DIR/horizon-control.sock` (without a runtime
-directory and with a temporary directory every user shares, as `/tmp`,
-`horizon-<uid>/horizon-control.sock` in it, a folder only that user may open), or
-`--control-socket PATH` (`horizon-ctl --socket PATH`). The socket file is made owner-only
-(0600) whatever the umask, and its folder must be this user's (or root's) and not
-world-writable without the sticky bit, so neither a permissive umask nor a shared
-folder exposes the console it carries. Windows has no Unix
-sockets: there the game listens on a random `127.0.0.1` port and writes
-`{"transport":"tcp","port":N,"token":"..."}` to the endpoint path
-(`%TEMP%\horizon-control.json` by default), readable only by its user; the
-client's first line must be `auth TOKEN`. Any endpoint path ending in `.json`
-selects that transport on Linux and macOS too.
-
-`tools/agent_control_e2e.py` checks it all on a virtual screen: it creates a
-world through the title menus, walks to a tree, breaks a log, crafts planks in
-the inventory screen and places one, through the CLI and through MCP.
-
-`fly X1 Y1 Z1 X2 Y2 Z2 SECONDS [PITCH]` moves the camera along a line at
-constant speed and replies with the same summary as `bench` (avg/1%-low FPS and
-p50/p95/p99/max frame times), plus CPU and GPU time per frame; [the graphics
-benchmark](graphics.md#benchmark) is built on it. Frame times include waits for
-presentation, so `bench` reports what is on screen. With asynchronous entity
-culling active, the summary also includes `async_occlusion_culling`: cache hits
-and misses, worker time, queued and skipped queries, budget limits, and entity
-vertices culled.
-
-### Discord Rich Presence
-
-While Discord runs on the same computer, the player's Discord profile shows
-"Playing Horizon" and what they are doing: "In the menus", "Singleplayer",
-"Multiplayer" or "Hosting a world" (with the party size, of 8), the dimension
-("In the Nether") and the time since they entered the world. It never shows a
-world's name or a server's address. The switch is on the Extras page, in its
-Multiplayer group (**Discord Rich Presence**, on by default; `discordPresence`
-in `horizon-extras.txt`; in splitscreen only the first player has it), and
-`HORIZON_NO_DISCORD=1` turns it off for one run.
-
-The crate `horizon-discord` (Horizon layer) speaks Discord's local IPC itself
-(the `discord-ipc-N` socket or named pipe, no SDK) from a thread of its own.
-The game hands it a status only when it changes, through the platform's
-`activity` hook (`game/runtime/activity.rs` says what the player does), and keeps the
-switch itself: its settings store and its Extras row (the platform's settings
-and pages registries). Only the official executable (`horizon-official`)
-registers it: horizon-client's own executable shows no presence and no switch. It retries every 15 s
-while Discord isn't running and stays within Discord's 5 updates per 20 s.
-Dedicated servers never start it, and automated runs (offscreen, benchmarks)
-only talk to a fake Discord: `lab.game_env` sets `HORIZON_NO_DISCORD=1`, and
-`tools/discord_presence_e2e.py` points games at a fake server with
-`HORIZON_DISCORD_IPC_DIR` (title, world, Nether and quit on both single-player
-paths; a LAN host and guest; the switch; a Discord started after the game).
-`DISCORD_APP_ID` is Discord's "Horizon" application, whose `horizon` image is
-the large one; there are no game-mode images yet.
-
-### Play on another of your machines
-
-Horizon targets desktop Linux, macOS, Windows and FreeBSD x86-64 (see [Windows ARM64](windows-arm64.md)).
-To play on another machine without Rust, JDK or prepared resources,
-package a release build where they exist:
-
-```sh
-cargo build --release -p horizon-game
-python3 tools/package_native_client.py --out ~/builds/horizon
-```
-
-The archive holds the binary, the prepared resources and `horizon.sh`. Copy it
-to the target machine (same OS and architecture), unpack it and run
-`horizon/horizon.sh`; `horizon.sh --install` adds an application menu entry.
-Saves and `options.txt` go to `~/.local/share/horizon` (or `$HORIZON_HOME`), so
-unpacking an update keeps them. The archive contains Mojang assets: keep it
-private.
-
-## How it fits together
-
-Where each subsystem lives (game loop, rendering, streaming, light, meshing, saves) is in
-[architecture.md](architecture.md#horizon-client-where-things-live). Every vanilla
-comparison is a harness in `tools/` ([parity-workflow.md](parity-workflow.md)).
+--output DIR 将资源放在别处（导出器的临时文件保留在版本文件夹的 .local/ 中），适用于准备和资源命令。horizon-prepare --check 在资源对本准备程序完整且最新时以 0 退出，否则在 stdout 上打印每个缺口及其填补命令并以 1 退出。它无法检查时也以 1 退出，并在 stderr 上显示 error:（例如没有 research-lock.json）。它不运行 Java 也不读取任何游戏文件：它测试存在哪些文件以及它们是为哪些版本制作的，而不是它们的内容，因此怀疑损坏的启动器会重新准备。准备过程会在 [此处文本截断] 时用准备程序的 OUTPUT_VERSION（horizon-prepare.json）标记其资源。
