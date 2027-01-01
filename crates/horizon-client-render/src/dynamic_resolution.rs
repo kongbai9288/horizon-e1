@@ -107,11 +107,13 @@ impl DynamicResolution {
         }
         let has_gpu = self.gpu.len() >= MIN_TIMED;
         let has_frame_fallback = !has_gpu && self.frame_times.len() >= MIN_TIMED;
-        let active_pace = if has_gpu { pace } else { Pace::Gentle };
+        // E1 fork: whole-frame times (no GPU timestamps, as on the GL/ANGLE path of old drivers)
+        // now drive steps in both directions at the caller's pace, so Dynamic Resolution also
+        // works on machines whose backend has no timestamp queries.
+        let active_pace = pace;
         // A window lasts its time and holds enough timed frames: a slow scene (or timestamps that
         // arrive with gaps) keeps gathering past the time rather than starting over with too few,
-        // which would never judge the scenes that most need a lower scale. Without GPU timestamps,
-        // whole-frame times act as a gentle downward-only fallback.
+        // which would never judge the scenes that most need a lower scale.
         if self.window_ms < active_pace.window_ms() || (!has_gpu && !has_frame_fallback) {
             return None;
         }
@@ -132,8 +134,8 @@ impl DynamicResolution {
         let now = self.scale(floor);
         let next = if sample > target * DOWN_ABOVE && now > floor {
             now.saturating_sub(active_pace.step()).max(floor)
-        } else if has_gpu && now < 100 {
-            let up = (now + pace.step()).min(100);
+        } else if now < 100 {
+            let up = (now + active_pace.step()).min(100);
             let grown = (up as f32 / now as f32).powi(2);
             if sample * grown < target * UP_BELOW {
                 up
@@ -238,11 +240,12 @@ mod tests {
         let mut d = DynamicResolution::new();
         assert_eq!(run(&mut d, 30_000.0, 30.0, 30.0, 100, Pace::Quick), None);
         assert_eq!(d.scale(120), 120);
+        // E1 fork: whole-frame times climb toward 100% too when frames are well under target.
         let mut d = DynamicResolution::new();
-        for _ in 0..1_000 {
-            assert_eq!(d.observe(None, 8.0, 70, 60, Pace::Quick), None);
+        for _ in 0..4_000 {
+            d.observe(None, 8.0, 70, 60, Pace::Quick);
         }
-        assert_eq!(d.scale(70), 70);
+        assert_eq!(d.scale(70), 100);
     }
 
     #[test]

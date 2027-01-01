@@ -204,12 +204,17 @@ pub fn apply_first_launch_tier(tier: HardwareTier, s: &mut Settings) {
             apply_preset(Preset::FullPerformance, s);
             // E1 fork: playable defaults for a 2012 AMD E1 / Radeon HD 7310, 1 GB free RAM,
             // legacy OpenGL path. See docs: measured ~15-38 fps at RD2.
-            s.horizon.resolution_scale = 50;
+            // 40% floor + Dynamic Resolution at 30 fps: the scale rises toward 100% where the
+            // GPU has room and drops back to 40% where it does not, from frame times (no GPU
+            // timestamps needed on the legacy GL path).
+            s.horizon.resolution_scale = 40;
+            s.horizon.dynamic_resolution = true;
+            s.horizon.target_fps = 30;
             s.render_distance = 2;
             s.simulation_distance = 5;
             s.horizon.battery = true;
             s.horizon.parallel_tick = ParallelTickMode::Off;
-            s.max_fps = 30;
+            s.max_fps = 60;
             s.language = "zh_cn".into();
         }
         HardwareTier::Low => {
@@ -258,7 +263,8 @@ mod tier_tests {
         apply_first_launch_tier(tier, &mut s);
         assert_eq!(s.render_distance, 2);
         assert_eq!(s.simulation_distance, 5);
-        assert_eq!(s.horizon.resolution_scale, 50);
+        assert_eq!(s.horizon.resolution_scale, 40);
+        assert!(s.horizon.dynamic_resolution);
         assert!(s.horizon.battery);
     }
 
