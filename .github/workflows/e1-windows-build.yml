@@ -1,0 +1,37 @@
+name: e1 windows build
+run-name: e1 windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [e1-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    env:
+      CARGO_TERM_COLOR: always
+      HORIZON_VERSION: nightly-2027-01-01
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build horizon-official (Windows x64)
+        run: cargo build --release --locked -p horizon-official --bin horizon-official
+      - name: Assemble
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\horizon-e1-windows | Out-Null
+          Copy-Item target\release\horizon-official.exe dist\horizon-e1-windows\horizon-client.exe
+          Get-Item dist\horizon-e1-windows\horizon-client.exe | Format-List Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-e1-windows
+          path: dist/horizon-e1-windows
+          if-no-files-found: error
+          retention-days: 14
